@@ -217,6 +217,13 @@ data class AppSettings(
     val desktopUserAgent: Boolean = false,
     val showBottomAccountBar: Boolean = false,
     val darkMode: String = "system", // "system" | "light" | "dark"
+    val accentPreset: String = "blue", // "blue" | "emerald" | "violet" | "coral" | "amber"
+    val launchAnimationEnabled: Boolean = true,
+    val showGlasmioBottomNav: Boolean = true,
+    val reduceTransparency: Boolean = false,
+    val glassDiffusion: Float = 0.5f, // 0f (Clear) .. 1f (Tinted)
+    val separateNavAction: Boolean = true,
+    val navBarStyle: String = "portrait", // "portrait" | "horizontal"
     val language: String = "system", // "system" | "zh-CN" | "en-US" | "ko-KR" | "ru-RU"
     val notificationsEnabled: Boolean = true,
     val autoCheckUpdates: Boolean = true,

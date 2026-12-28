@@ -18,6 +18,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.SnackbarHostState
@@ -31,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +58,7 @@ import org.museswitcher.android.data.WebDavSync
 import org.museswitcher.android.net.AccountProxyManager
 import org.museswitcher.android.ui.AccountEditorSheet
 import org.museswitcher.android.ui.AppLang
+import org.museswitcher.android.ui.LaunchSplashOverlay
 import org.museswitcher.android.ui.UiLocale
 import org.museswitcher.android.ui.MainScreen
 import org.museswitcher.android.ui.PassphraseDialog
@@ -96,6 +100,7 @@ class MainActivity : ComponentActivity() {
     private var pendingDeleteAccount by mutableStateOf<AccountRecord?>(null)
     private var showSettings by mutableStateOf(false)
     private var showQuickPrompts by mutableStateOf(false)
+    private var showLaunchSplash by mutableStateOf(false)
     private var pendingImportUri by mutableStateOf<Uri?>(null)
     private var pendingExportUri by mutableStateOf<Uri?>(null)
 
@@ -197,6 +202,7 @@ class MainActivity : ComponentActivity() {
 
         store = AccountStore(applicationContext)
         appState = store.load()
+        showLaunchSplash = appState.settings.launchAnimationEnabled && savedInstanceState == null
         hasNotificationPerm = MuseNotificationHelper.hasNotificationPermission(this)
         MuseNotificationHelper.ensureChannel(applicationContext, uiLocale())
 
@@ -288,54 +294,63 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val locale = AppLang.resolve(appState.settings.language)
-            MuseAtelierTheme(darkModePref = appState.settings.darkMode) {
-                val drawerState = rememberDrawerState(DrawerValue.Closed)
-                val snackbarHostState = remember { SnackbarHostState() }
-                val scope = rememberCoroutineScope()
+            MuseAtelierTheme(
+                darkModePref = appState.settings.darkMode,
+                accentPreset = appState.settings.accentPreset,
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    val drawerState = rememberDrawerState(DrawerValue.Closed)
+                    val snackbarHostState = remember { SnackbarHostState() }
+                    val scope = rememberCoroutineScope()
 
-                LaunchedEffect(toastMessage) {
-                    val msg = toastMessage ?: return@LaunchedEffect
-                    toastMessage = null
-                    snackbarHostState.showSnackbar(msg)
-                }
+                    LaunchedEffect(toastMessage) {
+                        val msg = toastMessage ?: return@LaunchedEffect
+                        toastMessage = null
+                        snackbarHostState.showSnackbar(msg)
+                    }
 
-                if (showSettings) {
-                    SettingsScreen(
-                        snackbarHostState = snackbarHostState,
-                        settings = appState.settings,
-                        locale = locale,
-                        notificationsActive = appState.settings.notificationsEnabled && hasNotificationPerm,
-                        multiProfileSupported = webViewPool.isMultiProfileSupported,
-                        systemWebViewVersion = webViewPool.systemWebViewVersion,
-                        busyText = busyStatus,
-                        updateInfo = updateInfo,
-                        updateDownloadProgress = updateDownloadProgress,
-                        onBack = { showSettings = false },
-                        onUpdateSettings = { next -> updateSettings(next) },
-                        onToggleNotifications = { enabled -> handleToggleNotifications(enabled) },
-                        onTestWebDav = { dav -> runTestWebDav(dav) },
-                        onPullWebDav = { dav, pass -> runPullWebDav(dav, pass) },
-                        onPushWebDav = { dav, pass -> runPushWebDav(dav, pass) },
-                        onPickImportBackup = { importBackupLauncher.launch(arrayOf("*/*")) },
-                        onPickExportBackup = {
-                            exportBackupLauncher.launch("muse-switcher-android-${System.currentTimeMillis() / 1000}.musebackup")
-                        },
-                        onCheckUpdate = { runCheckUpdate(silent = false) },
-                        onInstallUpdate = { info -> runInstallUpdate(info) },
-                        onOpenUrl = { url -> openExternalTrustedUrl(url) },
-                    )
-                } else {
-                    MainScreen(
-                        drawerState = drawerState,
-                        snackbarHostState = snackbarHostState,
-                        accounts = appState.accounts,
-                        activeAccountId = appState.activeAccountId,
-                        pageProgress = pageProgress,
-                        multiProfileSupported = webViewPool.isMultiProfileSupported,
-                        systemWebViewVersion = webViewPool.systemWebViewVersion,
-                        locale = locale,
-                        showBottomAccountBar = appState.settings.showBottomAccountBar,
-                        downloadProgress = fileDownloadProgress,
+                    if (showSettings) {
+                        SettingsScreen(
+                            snackbarHostState = snackbarHostState,
+                            settings = appState.settings,
+                            locale = locale,
+                            notificationsActive = appState.settings.notificationsEnabled && hasNotificationPerm,
+                            multiProfileSupported = webViewPool.isMultiProfileSupported,
+                            systemWebViewVersion = webViewPool.systemWebViewVersion,
+                            busyText = busyStatus,
+                            updateInfo = updateInfo,
+                            updateDownloadProgress = updateDownloadProgress,
+                            onBack = { showSettings = false },
+                            onUpdateSettings = { next -> updateSettings(next) },
+                            onToggleNotifications = { enabled -> handleToggleNotifications(enabled) },
+                            onTestWebDav = { dav -> runTestWebDav(dav) },
+                            onPullWebDav = { dav, pass -> runPullWebDav(dav, pass) },
+                            onPushWebDav = { dav, pass -> runPushWebDav(dav, pass) },
+                            onPickImportBackup = { importBackupLauncher.launch(arrayOf("*/*")) },
+                            onPickExportBackup = {
+                                exportBackupLauncher.launch("muse-switcher-android-${System.currentTimeMillis() / 1000}.musebackup")
+                            },
+                            onCheckUpdate = { runCheckUpdate(silent = false) },
+                            onInstallUpdate = { info -> runInstallUpdate(info) },
+                            onOpenUrl = { url -> openExternalTrustedUrl(url) },
+                        )
+                    } else {
+                        MainScreen(
+                            drawerState = drawerState,
+                            snackbarHostState = snackbarHostState,
+                            accounts = appState.accounts,
+                            activeAccountId = appState.activeAccountId,
+                            pageProgress = pageProgress,
+                            multiProfileSupported = webViewPool.isMultiProfileSupported,
+                            systemWebViewVersion = webViewPool.systemWebViewVersion,
+                            locale = locale,
+                            showBottomAccountBar = appState.settings.showBottomAccountBar,
+                            showGlasmioBottomNav = appState.settings.showGlasmioBottomNav,
+                            reduceTransparency = appState.settings.reduceTransparency,
+                            glassDiffusion = appState.settings.glassDiffusion,
+                            separateNavAction = appState.settings.separateNavAction,
+                            navBarStyle = appState.settings.navBarStyle,
+                            downloadProgress = fileDownloadProgress,
                         updateInfo = updateInfo,
                         webViewContainer = webViewPool.containerView(),
                         onOpenDrawer = { scope.launch { drawerState.open() } },
@@ -499,6 +514,13 @@ class MainActivity : ComponentActivity() {
                             exportBackupToUri(expUri, pass)
                         },
                     )
+                }
+
+                    if (showLaunchSplash) {
+                        LaunchSplashOverlay(
+                            onFinished = { showLaunchSplash = false },
+                        )
+                    }
                 }
             }
         }

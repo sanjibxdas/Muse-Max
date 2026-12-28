@@ -41,6 +41,15 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DropdownMenu
@@ -77,6 +86,10 @@ import org.museswitcher.android.R
 import org.museswitcher.android.data.AccountRecord
 import org.museswitcher.android.data.AccountRouting
 import org.museswitcher.android.data.ReleaseUpdateInfo
+import org.museswitcher.android.ui.glasmio.GlasmioBottomNavBar
+import org.museswitcher.android.ui.glasmio.GlasmioNavItem
+import org.museswitcher.android.ui.glasmio.GlasmioNavStyle
+import org.museswitcher.android.ui.glasmio.GlasmioTrailingAction
 import org.museswitcher.android.ui.theme.AtelierDanger
 import org.museswitcher.android.ui.theme.AtelierOnline
 import org.museswitcher.android.ui.theme.AtelierPrimaryLight
@@ -94,6 +107,11 @@ fun MainScreen(
     systemWebViewVersion: String,
     locale: UiLocale,
     showBottomAccountBar: Boolean = false,
+    showGlasmioBottomNav: Boolean = true,
+    reduceTransparency: Boolean = false,
+    glassDiffusion: Float = 0.5f,
+    separateNavAction: Boolean = true,
+    navBarStyle: String = "portrait",
     downloadProgress: DownloadProgressState? = null,
     updateInfo: ReleaseUpdateInfo?,
     webViewContainer: FrameLayout,
@@ -611,6 +629,70 @@ fun MainScreen(
                             webViewContainer
                         },
                         modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                if (showGlasmioBottomNav) {
+                    val navItems = remember(locale, accounts.size) {
+                        listOf(
+                            GlasmioNavItem(
+                                key = "chat",
+                                label = AppLang.tr(locale, "对话", "Chat", "채팅", "Чат"),
+                                icon = Icons.Outlined.ChatBubbleOutline,
+                                selectedIcon = Icons.Rounded.ChatBubble,
+                            ),
+                            GlasmioNavItem(
+                                key = "accounts",
+                                label = AppLang.tr(locale, "账号", "Accounts", "계정", "Аккаунты"),
+                                icon = Icons.Outlined.Layers,
+                                selectedIcon = Icons.Rounded.Layers,
+                                badgeCount = if (accounts.size > 1) accounts.size else 0,
+                            ),
+                            GlasmioNavItem(
+                                key = "prompts",
+                                label = AppLang.tr(locale, "指令", "Prompts", "프롬프트", "Промпты"),
+                                icon = Icons.Rounded.AutoAwesome,
+                                selectedIcon = Icons.Rounded.AutoAwesome,
+                            ),
+                            GlasmioNavItem(
+                                key = "settings",
+                                label = AppLang.tr(locale, "设置", "Settings", "설정", "Настройки"),
+                                icon = Icons.Outlined.Settings,
+                                selectedIcon = Icons.Rounded.Settings,
+                            ),
+                        )
+                    }
+                    val trailingAction = if (sortedAccounts.size >= 2) {
+                        GlasmioTrailingAction(
+                            label = AppLang.tr(locale, "最佳", "Best", "최고", "Лучший"),
+                            icon = Icons.Rounded.Bolt,
+                            onClick = onSwitchBestQuota,
+                        )
+                    } else {
+                        GlasmioTrailingAction(
+                            label = AppLang.tr(locale, "添加", "Add", "추가", "Новый"),
+                            icon = Icons.Rounded.Add,
+                            onClick = onAddAccount,
+                        )
+                    }
+                    GlasmioBottomNavBar(
+                        items = navItems,
+                        selectedKey = "chat",
+                        onSelected = { key ->
+                            when (key) {
+                                "chat" -> if (activeAccount == null) onAddAccount() else onGoHome()
+                                "accounts" -> onOpenDrawer()
+                                "prompts" -> onOpenQuickPrompts()
+                                "settings" -> onOpenSettings()
+                            }
+                        },
+                        style = GlasmioNavStyle.fromKey(navBarStyle),
+                        reduceTransparency = reduceTransparency,
+                        glassDiffusion = glassDiffusion,
+                        trailingAction = trailingAction,
+                        separateTrailingAction = separateNavAction,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        applyWindowInsets = !(showBottomAccountBar && sortedAccounts.size >= 2),
                     )
                 }
             }

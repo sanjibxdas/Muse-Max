@@ -33,6 +33,14 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -55,7 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -64,6 +75,11 @@ import org.museswitcher.android.BuildConfig
 import org.museswitcher.android.data.AppSettings
 import org.museswitcher.android.data.ReleaseUpdateInfo
 import org.museswitcher.android.data.WebDavConfig
+import org.museswitcher.android.ui.glasmio.GlasmioBottomNavBar
+import org.museswitcher.android.ui.glasmio.GlasmioNavItem
+import org.museswitcher.android.ui.glasmio.GlasmioNavStyle
+import org.museswitcher.android.ui.glasmio.GlasmioTrailingAction
+import org.museswitcher.android.ui.theme.AccentPresets
 import org.museswitcher.android.ui.theme.AtelierOnline
 import org.museswitcher.android.ui.theme.AtelierWarn
 
@@ -415,6 +431,183 @@ fun SettingsScreen(
                     ),
                     selectedKey = settings.darkMode,
                     onSelect = { onUpdateSettings(settings.copy(darkMode = it)) },
+                )
+
+                Spacer(Modifier.height(14.dp))
+                Text(AppLang.tr(locale, "强调色", "Accent Color", "강조 색상", "Акцентный цвет"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(8.dp))
+                val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AccentPresets.forEach { preset ->
+                        val selected = settings.accentPreset == preset.key
+                        val swatchColor = if (isDarkTheme) preset.darkPrimary else preset.lightPrimary
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor)
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.onSurface else Color.White.copy(alpha = 0.4f),
+                                    shape = CircleShape,
+                                )
+                                .clickable { onUpdateSettings(settings.copy(accentPreset = preset.key)) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+
+                // Live Glasmio Bottom Navigation Bar Preview
+                Text(
+                    AppLang.tr(locale, "Glasmio 底部导航栏预览", "Glasmio Navigation Bar", "Glasmio 하단 내비게이션 바", "Панель навигации Glasmio"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+                var previewTab by remember { mutableStateOf("chat") }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(92.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isDarkTheme) {
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                        Color(0xFF1F2937),
+                                        Color(0xFF0F172A),
+                                    )
+                                } else {
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                                        Color(0xFFE0E7FF),
+                                        Color(0xFFFDE68A).copy(alpha = 0.55f),
+                                    )
+                                },
+                            ),
+                        )
+                        .border(
+                            0.6.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                            RoundedCornerShape(16.dp),
+                        ),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    GlasmioBottomNavBar(
+                        items = listOf(
+                            GlasmioNavItem("chat", AppLang.tr(locale, "对话", "Chat", "채팅", "Чат"), Icons.Outlined.ChatBubbleOutline, Icons.Rounded.ChatBubble),
+                            GlasmioNavItem("accounts", AppLang.tr(locale, "账号", "Accounts", "계정", "Аккаунты"), Icons.Outlined.Layers, Icons.Rounded.Layers, badgeCount = 3),
+                            GlasmioNavItem("prompts", AppLang.tr(locale, "指令", "Prompts", "프롬프트", "Промпты"), Icons.Rounded.AutoAwesome),
+                            GlasmioNavItem("settings", AppLang.tr(locale, "设置", "Settings", "설정", "Настройки"), Icons.Outlined.Settings, Icons.Rounded.Settings),
+                        ),
+                        selectedKey = previewTab,
+                        onSelected = { previewTab = it },
+                        style = GlasmioNavStyle.fromKey(settings.navBarStyle),
+                        reduceTransparency = settings.reduceTransparency,
+                        glassDiffusion = settings.glassDiffusion,
+                        trailingAction = GlasmioTrailingAction(
+                            label = AppLang.tr(locale, "最佳", "Best", "최고", "Лучший"),
+                            icon = Icons.Rounded.Bolt,
+                            onClick = {},
+                        ),
+                        separateTrailingAction = settings.separateNavAction,
+                        applyWindowInsets = false,
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+                SettingsToggleRow(
+                    title = AppLang.tr(locale, "启动 Logo 动画", "Launch Logo Animation", "앱 시작 로고 애니메이션", "Анимация логотипа при запуске"),
+                    subtitle = AppLang.tr(locale, "打开应用时快速播放流畅的 Logo 动画（约 0.6 秒）", "Snappy logo entrance animation on app open (~0.6s)", "앱을 열 때 빠른 로고 애니메이션을 재생합니다", "Быстрая анимация логотипа при открытии"),
+                    checked = settings.launchAnimationEnabled,
+                    onCheckedChange = { onUpdateSettings(settings.copy(launchAnimationEnabled = it)) },
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
+
+                SettingsToggleRow(
+                    title = AppLang.tr(locale, "启用 Glasmio 底部导航栏", "Show Glasmio Navigation Bar", "Glasmio 하단 바 표시", "Показывать панель Glasmio"),
+                    subtitle = AppLang.tr(locale, "在底部悬浮显示液态玻璃胶囊导航栏，支持拖动切换", "Floating liquid glass capsule bar with drag-to-switch", "드래그로 전환 가능한 플로팅 액체 유리 내비게이션 바", "Плавающая стеклянная панель с перетаскиванием"),
+                    checked = settings.showGlasmioBottomNav,
+                    onCheckedChange = { onUpdateSettings(settings.copy(showGlasmioBottomNav = it)) },
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
+
+                SettingsToggleRow(
+                    title = AppLang.tr(locale, "降低透明度（Reduce Transparency）", "Reduce Transparency", "투명도 줄이기", "Уменьшить прозрачность"),
+                    subtitle = AppLang.tr(locale, "切换为高对比度不透明实体导航栏（同 Glasmio 设置）", "Use high-contrast opaque surfaces instead of translucent glass", "반투명 유리 대신 고대비 불투명 바 사용(Glasmio 동일)", "Непрозрачная контрастная панель вместо стекла"),
+                    checked = settings.reduceTransparency,
+                    onCheckedChange = { onUpdateSettings(settings.copy(reduceTransparency = it)) },
+                )
+
+                Spacer(Modifier.height(10.dp))
+                val diffPct = (settings.glassDiffusion.coerceIn(0f, 1f) * 100f).toInt()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        AppLang.tr(locale, "玻璃雾化度（Glass Diffusion）", "Glass Diffusion", "유리 확산도", "Матовость стекла"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = if (settings.reduceTransparency) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (settings.reduceTransparency) {
+                            AppLang.tr(locale, "已禁用", "Off", "꺼짐", "Выкл")
+                        } else {
+                            "$diffPct%"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = settings.glassDiffusion.coerceIn(0f, 1f),
+                    onValueChange = { onUpdateSettings(settings.copy(glassDiffusion = it)) },
+                    enabled = !settings.reduceTransparency,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                SettingsToggleRow(
+                    title = AppLang.tr(locale, "分离右侧快捷按钮", "Separate Navigation Item", "우측 액션 버튼 분리", "Отдельная кнопка действия"),
+                    subtitle = AppLang.tr(locale, "将「最佳额度 / 添加」按钮独立悬浮在导航栏右侧", "Float the quick action button as a separate glass circle", "빠른 액션 버튼을 별도의 유리 원형 버튼으로 분리", "Отдельный стеклянный круг справа от панели"),
+                    checked = settings.separateNavAction,
+                    onCheckedChange = { onUpdateSettings(settings.copy(separateNavAction = it)) },
+                )
+
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    AppLang.tr(locale, "导航栏布局样式", "Navigation Bar Style", "내비게이션 바 스타일", "Стиль панели навигации"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.height(8.dp))
+                PillSelectorRow(
+                    options = listOf(
+                        "portrait" to AppLang.tr(locale, "标准竖排 (58dp)", "Portrait (58dp)", "세로형 (58dp)", "Вертикальный"),
+                        "horizontal" to AppLang.tr(locale, "紧凑横排 (44dp)", "Horizontal (44dp)", "가로형 (44dp)", "Горизонтальный"),
+                    ),
+                    selectedKey = settings.navBarStyle,
+                    onSelect = { onUpdateSettings(settings.copy(navBarStyle = it)) },
                 )
 
                 Spacer(Modifier.height(12.dp))
