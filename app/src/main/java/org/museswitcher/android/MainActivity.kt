@@ -348,6 +348,7 @@ class MainActivity : ComponentActivity() {
                             showGlasmioBottomNav = appState.settings.showGlasmioBottomNav,
                             reduceTransparency = appState.settings.reduceTransparency,
                             glassDiffusion = appState.settings.glassDiffusion,
+                            glassQuality = appState.settings.glassQuality,
                             separateNavAction = appState.settings.separateNavAction,
                             navBarStyle = appState.settings.navBarStyle,
                             downloadProgress = fileDownloadProgress,

@@ -133,7 +133,8 @@ fun <T> GlasmioBottomNavBar(
     modifier: Modifier = Modifier,
     style: GlasmioNavStyle = GlasmioNavStyle.PORTRAIT,
     reduceTransparency: Boolean = false,
-    glassDiffusion: Float = 0.5f,
+    glassDiffusion: Float = 0.22f,
+    glassQuality: GlassQuality = GlassQuality.LIGHT,
     trailingAction: GlasmioTrailingAction? = null,
     separateTrailingAction: Boolean = true,
     applyWindowInsets: Boolean = true,
@@ -162,11 +163,14 @@ fun <T> GlasmioBottomNavBar(
             modifier = Modifier
                 .weight(1f)
                 .height(barHeight)
-                .glasmioCapsuleSurface(
+                .musesGlassSurface(
+                    shape = CircleShape,
                     isDark = isDark,
+                    accentColor = accentColor,
                     reduceTransparency = reduceTransparency,
                     glassDiffusion = diffusion,
-                    accentColor = accentColor,
+                    quality = glassQuality,
+                    cornerRadiusDp = barHeight / 2f,
                 ),
         ) {
             val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
@@ -465,11 +469,14 @@ fun <T> GlasmioBottomNavBar(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .glasmioCapsuleSurface(
+                    .musesGlassSurface(
+                        shape = CircleShape,
                         isDark = isDark,
+                        accentColor = accentColor,
                         reduceTransparency = reduceTransparency,
                         glassDiffusion = diffusion,
-                        accentColor = accentColor,
+                        quality = glassQuality,
+                        cornerRadiusDp = barHeight / 2f,
                     )
                     .clickable(
                         interactionSource = interactionSource,
@@ -488,97 +495,4 @@ fun <T> GlasmioBottomNavBar(
             }
         }
     }
-}
-
-/**
- * Applies Glasmio's layered Liquid Glass capsule material (shadow, diffused translucent fill,
- * inner specular rim highlight) or high-contrast opaque fallback when [reduceTransparency] is on.
- */
-private fun Modifier.glasmioCapsuleSurface(
-    isDark: Boolean,
-    reduceTransparency: Boolean,
-    glassDiffusion: Float,
-    accentColor: Color,
-): Modifier {
-    val d = glassDiffusion.coerceIn(0f, 1f)
-
-    // Exact Clear (0.0) -> Default (0.5) -> Tinted (1.0) alpha curve inspired by Glasmio's native materials
-    val bgTopAlpha = if (reduceTransparency) {
-        0.97f
-    } else if (isDark) {
-        0.48f + d * 0.34f
-    } else {
-        0.52f + d * 0.34f
-    }
-    val bgBottomAlpha = if (reduceTransparency) {
-        0.99f
-    } else if (isDark) {
-        0.56f + d * 0.30f
-    } else {
-        0.62f + d * 0.28f
-    }
-
-    val baseColor = if (isDark) Color(0xFF1C202B) else Color(0xFFFBFBFD)
-    val rimTopColor = when {
-        reduceTransparency && isDark -> Color(0xFF3A4152)
-        reduceTransparency && !isDark -> Color(0xFFD5D8DF)
-        isDark -> Color.White.copy(alpha = 0.28f)
-        else -> Color.White.copy(alpha = 0.92f)
-    }
-    val rimBottomColor = when {
-        reduceTransparency && isDark -> Color(0xFF2B313F)
-        reduceTransparency && !isDark -> Color(0xFFC8CCD6)
-        isDark -> Color.White.copy(alpha = 0.08f)
-        else -> Color.Black.copy(alpha = 0.09f)
-    }
-
-    val shadowElevation = if (reduceTransparency) 6.dp else 14.dp
-    val shadowColor = if (isDark) Color.Black.copy(alpha = 0.52f) else Color.Black.copy(alpha = 0.14f)
-
-    return this
-        .shadow(
-            elevation = shadowElevation,
-            shape = CircleShape,
-            ambientColor = shadowColor,
-            spotColor = shadowColor,
-        )
-        .clip(CircleShape)
-        .background(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    baseColor.copy(alpha = bgTopAlpha),
-                    baseColor.copy(alpha = bgBottomAlpha),
-                ),
-            ),
-        )
-        .drawBehind {
-            val radius = size.height / 2f
-            if (!reduceTransparency) {
-                // Subtle top inner specular sheen matching Liquid Glass optical catchlight
-                val sheenAlpha = if (isDark) 0.08f else 0.35f
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = sheenAlpha),
-                            accentColor.copy(alpha = if (isDark) 0.03f else 0.015f),
-                            Color.Transparent,
-                        ),
-                        startY = 0f,
-                        endY = size.height * 0.55f,
-                    ),
-                    cornerRadius = CornerRadius(radius, radius),
-                )
-            }
-            // Outer-to-inner hairline specular rim stroke
-            val strokePx = if (reduceTransparency) 1.dp.toPx() else 0.9.dp.toPx()
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(rimTopColor, rimBottomColor),
-                ),
-                topLeft = Offset(strokePx / 2f, strokePx / 2f),
-                size = Size(size.width - strokePx, size.height - strokePx),
-                cornerRadius = CornerRadius(radius, radius),
-                style = Stroke(width = strokePx),
-            )
-        }
 }

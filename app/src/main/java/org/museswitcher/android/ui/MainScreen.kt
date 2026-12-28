@@ -77,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,6 +91,8 @@ import org.museswitcher.android.ui.glasmio.GlasmioBottomNavBar
 import org.museswitcher.android.ui.glasmio.GlasmioNavItem
 import org.museswitcher.android.ui.glasmio.GlasmioNavStyle
 import org.museswitcher.android.ui.glasmio.GlasmioTrailingAction
+import org.museswitcher.android.ui.glasmio.GlassQuality
+import org.museswitcher.android.ui.glasmio.musesGlassSurface
 import org.museswitcher.android.ui.theme.AtelierDanger
 import org.museswitcher.android.ui.theme.AtelierOnline
 import org.museswitcher.android.ui.theme.AtelierPrimaryLight
@@ -109,7 +112,8 @@ fun MainScreen(
     showBottomAccountBar: Boolean = false,
     showGlasmioBottomNav: Boolean = true,
     reduceTransparency: Boolean = false,
-    glassDiffusion: Float = 0.5f,
+    glassDiffusion: Float = 0.22f,
+    glassQuality: String = "light",
     separateNavAction: Boolean = true,
     navBarStyle: String = "portrait",
     downloadProgress: DownloadProgressState? = null,
@@ -254,35 +258,45 @@ fun MainScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Surface(
-                    color = MaterialTheme.colorScheme.background,
-                    tonalElevation = 1.dp,
+                val topIsDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val topQuality = GlassQuality.fromKey(glassQuality)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = if (reduceTransparency) 0.98f else 0.86f))
+                        .statusBarsPadding(),
                 ) {
-                    Column(modifier = Modifier.statusBarsPadding()) {
-                        Row(
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .border(0.6.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                                    .clickable { onOpenDrawer() },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.mipmap.ic_launcher_foreground),
-                                    contentDescription = "Muse Switcher",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer(scaleX = 1.55f, scaleY = 1.55f),
+                                .size(32.dp)
+                                .musesGlassSurface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    isDark = topIsDark,
+                                    accentColor = MaterialTheme.colorScheme.primary,
+                                    reduceTransparency = reduceTransparency,
+                                    glassDiffusion = glassDiffusion,
+                                    quality = topQuality,
+                                    cornerRadiusDp = 10.dp,
+                                    useElevation = topQuality == GlassQuality.RICH,
                                 )
-                            }
+                                .clickable { onOpenDrawer() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.mipmap.ic_launcher_foreground),
+                                contentDescription = "MUSES",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer(scaleX = 1.55f, scaleY = 1.55f),
+                            )
+                        }
                             Spacer(Modifier.width(8.dp))
                             if (activeAccount != null) {
                                 val remPct = AccountRouting.remainingQuotaPercent(activeAccount)
@@ -538,7 +552,6 @@ fun MainScreen(
                             }
                         }
                     }
-                }
             },
             bottomBar = {
                 if (showBottomAccountBar && sortedAccounts.size >= 2) {
@@ -689,6 +702,7 @@ fun MainScreen(
                         style = GlasmioNavStyle.fromKey(navBarStyle),
                         reduceTransparency = reduceTransparency,
                         glassDiffusion = glassDiffusion,
+                        glassQuality = GlassQuality.fromKey(glassQuality),
                         trailingAction = trailingAction,
                         separateTrailingAction = separateNavAction,
                         modifier = Modifier.align(Alignment.BottomCenter),

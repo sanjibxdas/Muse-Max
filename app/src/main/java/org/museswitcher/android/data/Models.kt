@@ -221,7 +221,8 @@ data class AppSettings(
     val launchAnimationEnabled: Boolean = true,
     val showGlasmioBottomNav: Boolean = true,
     val reduceTransparency: Boolean = false,
-    val glassDiffusion: Float = 0.5f, // 0f (Clear) .. 1f (Tinted)
+    val glassDiffusion: Float = 0.22f, // 0f (Ultra Clear) .. 1f (Tinted) — increased transparency by default
+    val glassQuality: String = "light", // "light" (fast, low-end friendly) | "rich" (powerful glassmorphism)
     val separateNavAction: Boolean = true,
     val navBarStyle: String = "portrait", // "portrait" | "horizontal"
     val language: String = "system", // "system" | "zh-CN" | "en-US" | "ko-KR" | "ru-RU"

@@ -57,6 +57,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,9 +81,20 @@ import org.museswitcher.android.ui.glasmio.GlasmioBottomNavBar
 import org.museswitcher.android.ui.glasmio.GlasmioNavItem
 import org.museswitcher.android.ui.glasmio.GlasmioNavStyle
 import org.museswitcher.android.ui.glasmio.GlasmioTrailingAction
+import org.museswitcher.android.ui.glasmio.GlassQuality
+import org.museswitcher.android.ui.glasmio.glassCardShape
+import org.museswitcher.android.ui.glasmio.musesGlassSurface
 import org.museswitcher.android.ui.theme.AccentPresets
 import org.museswitcher.android.ui.theme.AtelierOnline
 import org.museswitcher.android.ui.theme.AtelierWarn
+
+private data class SettingsGlassConfig(
+    val reduceTransparency: Boolean = false,
+    val glassDiffusion: Float = 0.22f,
+    val quality: GlassQuality = GlassQuality.LIGHT,
+)
+
+private val LocalSettingsGlass = compositionLocalOf { SettingsGlassConfig() }
 
 @Composable
 fun SettingsScreen(
@@ -168,15 +181,44 @@ fun SettingsScreen(
             }
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+        val glassCfg = SettingsGlassConfig(
+            reduceTransparency = settings.reduceTransparency,
+            glassDiffusion = settings.glassDiffusion,
+            quality = GlassQuality.fromKey(settings.glassQuality),
+        )
+        val screenBg = MaterialTheme.colorScheme.background
+        val screenAccent = MaterialTheme.colorScheme.primary
+        val screenDark = screenBg.luminance() < 0.5f
+        CompositionLocalProvider(LocalSettingsGlass provides glassCfg) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = if (settings.reduceTransparency) {
+                                listOf(screenBg, screenBg)
+                            } else {
+                                listOf(
+                                    screenBg,
+                                    screenAccent.copy(alpha = if (screenDark) 0.09f else 0.055f)
+                                        .let { tint ->
+                                            Color(
+                                                red = (screenBg.red * (1f - tint.alpha) + tint.red * tint.alpha).coerceIn(0f, 1f),
+                                                green = (screenBg.green * (1f - tint.alpha) + tint.green * tint.alpha).coerceIn(0f, 1f),
+                                                blue = (screenBg.blue * (1f - tint.alpha) + tint.blue * tint.alpha).coerceIn(0f, 1f),
+                                            )
+                                        },
+                                    screenBg,
+                                )
+                            },
+                        ),
+                    )
+                    .padding(innerPadding)
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
             if (busyText != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -521,6 +563,7 @@ fun SettingsScreen(
                         style = GlasmioNavStyle.fromKey(settings.navBarStyle),
                         reduceTransparency = settings.reduceTransparency,
                         glassDiffusion = settings.glassDiffusion,
+                        glassQuality = GlassQuality.fromKey(settings.glassQuality),
                         trailingAction = GlasmioTrailingAction(
                             label = AppLang.tr(locale, "最佳", "Best", "최고", "Лучший"),
                             icon = Icons.Rounded.Bolt,
@@ -530,6 +573,34 @@ fun SettingsScreen(
                         applyWindowInsets = false,
                     )
                 }
+
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    AppLang.tr(locale, "毛玻璃渲染模式", "Glassmorphism Mode", "글래스모피즘 모드", "Режим стекла"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    AppLang.tr(
+                        locale,
+                        "轻量模式专为低配手机优化，零卡顿；增强模式提供更强光影与层次。",
+                        "Light mode is ultra-fast for any Android phone (even low-end). Rich adds deeper shadows & specular sheen.",
+                        "라이트 모드는 저사양 기기에서도 부드럽습니다. 리치 모드는 더 강한 그림자와 광택을 추가합니다.",
+                        "Лёгкий режим работает плавно даже на слабых телефонах. Насыщенный добавляет тени и блики.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                PillSelectorRow(
+                    options = listOf(
+                        "light" to AppLang.tr(locale, "轻量流畅（默认）", "Light · Fast", "라이트 (빠름)", "Лёгкий (быстрый)"),
+                        "rich" to AppLang.tr(locale, "增强玻璃质感", "Rich · Powerful", "리치 (강화)", "Насыщенный"),
+                    ),
+                    selectedKey = settings.glassQuality,
+                    onSelect = { onUpdateSettings(settings.copy(glassQuality = it)) },
+                )
 
                 Spacer(Modifier.height(12.dp))
                 SettingsToggleRow(
@@ -776,6 +847,7 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -787,12 +859,21 @@ private fun SettingsSectionCard(
     subtitle: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
+    val glass = LocalSettingsGlass.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+            .musesGlassSurface(
+                shape = glassCardShape(18.dp),
+                isDark = isDark,
+                accentColor = MaterialTheme.colorScheme.primary,
+                reduceTransparency = glass.reduceTransparency,
+                glassDiffusion = glass.glassDiffusion,
+                quality = glass.quality,
+                cornerRadiusDp = 18.dp,
+                useElevation = glass.quality == GlassQuality.RICH,
+            ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
