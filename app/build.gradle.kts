@@ -7,15 +7,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-val appVersionName: String = providers.gradleProperty("appVersionName").orElse("1.0.0").get()
-val appVersionCode: Int = providers.gradleProperty("appVersionCode").map { it.toInt() }.orElse(1).get()
+val appVersionName: String = providers.gradleProperty("appVersionName").orElse("2.0.0").get()
+val appVersionCode: Int = providers.gradleProperty("appVersionCode").map { it.toInt() }.orElse(20000).get()
 
 android {
-    namespace = "org.museswitcher.android"
+    namespace = "com.musemax.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "org.museswitcher.android"
+        applicationId = "com.musemax.app"
         minSdk = 26
         targetSdk = 35
         versionCode = appVersionCode

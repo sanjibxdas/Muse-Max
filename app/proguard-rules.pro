@@ -8,14 +8,14 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class org.museswitcher.android.data.**$$serializer { *; }
--keepclassmembers class org.museswitcher.android.data.** {
+-keep,includedescriptorclasses class com.musemax.app.data.**$$serializer { *; }
+-keepclassmembers class com.musemax.app.data.** {
     *** Companion;
 }
--keepclasseswithmembers class org.museswitcher.android.data.** {
+-keepclasseswithmembers class com.musemax.app.data.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
--keepclassmembers class org.museswitcher.android.webview.MuseJsBridge {
+-keepclassmembers class com.musemax.app.webview.MuseJsBridge {
     @android.webkit.JavascriptInterface <methods>;
 }

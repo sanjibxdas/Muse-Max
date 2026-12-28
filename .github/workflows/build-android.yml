@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release tag (e.g. v1.0.0) to create/upload the arm64-v8a APK to"
+        description: "GitHub Release tag (e.g. v2.0.0) to create/upload the arm64-v8a APK to"
         required: false
-        default: "v1.0.0"
+        default: "v2.0.0"
   push:
     tags:
       - "v*"
@@ -40,7 +40,7 @@ jobs:
           elif [ -n "${{ inputs.release_tag }}" ]; then
             TAG="${{ inputs.release_tag }}"
           else
-            TAG="v1.0.0"
+            TAG="v2.0.0"
           fi
           RAW_VER="${TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<< "${RAW_VER%%-*}"
@@ -77,7 +77,7 @@ jobs:
             echo "APK not found!"
             exit 1
           fi
-          OUT="dist-android/MUSES-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk"
+          OUT="dist-android/MuseMax-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk"
           cp "$APK" "$OUT"
           (cd dist-android && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
           ls -lh dist-android/
@@ -86,7 +86,7 @@ jobs:
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: muses-arm64-v8a-apk
+          name: musemax-arm64-v8a-apk
           path: dist-android/*
           if-no-files-found: error
 
@@ -95,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
-          APK_FILE="dist-android/MUSES-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk"
+          APK_FILE="dist-android/MuseMax-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk"
           SHA_FILE="$APK_FILE.sha256"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; uploading/overwriting arm64-v8a APK..."
@@ -103,6 +103,6 @@ jobs:
           else
             echo "Creating release $TAG and uploading arm64-v8a APK..."
             gh release create "$TAG" "$APK_FILE" "$SHA_FILE" \
-              --title "MUSES $TAG (arm64-v8a)" \
+              --title "MuseMax $TAG (arm64-v8a)" \
               --notes "100% native Kotlin + Jetpack Compose Android release (arm64-v8a) with Glasmio lightweight glassmorphism UI, fast logo launch animation, and appearance customization settings."
           fi
