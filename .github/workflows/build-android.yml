@@ -1,12 +1,12 @@
-name: Build Android APK
+name: Build Android APK (arm64-v8a)
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional existing GitHub Release tag (e.g. v1.0.0) to attach the Android APK to"
+        description: "GitHub Release tag (e.g. v1.0.0) to create/upload the arm64-v8a APK to"
         required: false
-        default: ""
+        default: "v1.0.0"
   push:
     tags:
       - "v*"
@@ -36,18 +36,19 @@ jobs:
         id: ver
         run: |
           if [ "${{ github.ref_type }}" = "tag" ]; then
-            RAW_VER="${GITHUB_REF_NAME#v}"
+            TAG="$GITHUB_REF_NAME"
           elif [ -n "${{ inputs.release_tag }}" ]; then
-            RAW_VER="${{ inputs.release_tag }}"
-            RAW_VER="${RAW_VER#v}"
+            TAG="${{ inputs.release_tag }}"
           else
-            RAW_VER="1.0.0"
+            TAG="v1.0.0"
           fi
+          RAW_VER="${TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<< "${RAW_VER%%-*}"
           CODE=$(( ${MAJ:-1} * 10000 + ${MIN:-0} * 100 + ${PAT:-0} ))
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$RAW_VER" >> "$GITHUB_OUTPUT"
           echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Resolved Android version: $RAW_VER (code $CODE)"
+          echo "Resolved Android version: $RAW_VER (tag=$TAG, code=$CODE)"
 
       - name: Decode release keystore (if configured)
         env:
@@ -61,14 +62,14 @@ jobs:
       - name: Run Android unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build Android APK
+      - name: Build arm64-v8a Release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon -PappVersionName="${{ steps.ver.outputs.version_name }}" -PappVersionCode="${{ steps.ver.outputs.version_code }}" assembleRelease
 
-      - name: Package standardized APK & SHA-256
+      - name: Package arm64-v8a APK & SHA-256
         run: |
           mkdir -p dist-android
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
@@ -76,7 +77,7 @@ jobs:
             echo "APK not found!"
             exit 1
           fi
-          OUT="dist-android/MUSES-${{ steps.ver.outputs.version_name }}-Android.apk"
+          OUT="dist-android/MUSES-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk"
           cp "$APK" "$OUT"
           (cd dist-android && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
           ls -lh dist-android/
@@ -85,39 +86,23 @@ jobs:
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: muses-android-apk
+          name: muses-arm64-v8a-apk
           path: dist-android/*
           if-no-files-found: error
 
-      - name: Upload to GitHub Release (if release exists, including draft)
+      - name: Create or update GitHub Release and upload APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=""
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            TAG="${{ github.ref_name }}"
-          elif [ -n "${{ inputs.release_tag }}" ]; then
-            TAG="${{ inputs.release_tag }}"
+          TAG="${{ steps.ver.outputs.tag }}"
+          APK_FILE="dist-android/MUSES-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk"
+          SHA_FILE="$APK_FILE.sha256"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; uploading/overwriting arm64-v8a APK..."
+            gh release upload "$TAG" "$APK_FILE" "$SHA_FILE" --clobber
+          else
+            echo "Creating release $TAG and uploading arm64-v8a APK..."
+            gh release create "$TAG" "$APK_FILE" "$SHA_FILE" \
+              --title "MUSES $TAG (arm64-v8a)" \
+              --notes "100% native Kotlin + Jetpack Compose Android release (arm64-v8a) with Glasmio lightweight glassmorphism UI, fast logo launch animation, and appearance customization settings."
           fi
-          if [ -z "$TAG" ]; then
-            echo "No release tag specified; skipping release upload."
-            exit 0
-          fi
-          REL_ID=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)
-          if [ -z "$REL_ID" ]; then
-            echo "Release $TAG does not exist yet (not even as draft); skipping release upload."
-            exit 0
-          fi
-          for FILE in dist-android/*.apk; do
-            NAME=$(basename "$FILE")
-            ENC_NAME=$(node -e "console.log(encodeURIComponent(process.argv[1]))" "$NAME")
-            OLD_ID=$(gh api "repos/${{ github.repository }}/releases/$REL_ID/assets" --jq ".[] | select(.name == \"$NAME\") | .id" | head -n 1)
-            if [ -n "$OLD_ID" ]; then
-              gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$OLD_ID" >/dev/null || true
-            fi
-            gh api -X POST \
-              -H "Content-Type: application/octet-stream" \
-              "https://uploads.github.com/repos/${{ github.repository }}/releases/$REL_ID/assets?name=$ENC_NAME" \
-              --input "$FILE" >/dev/null
-            echo "Uploaded $NAME to release $TAG"
-          done
